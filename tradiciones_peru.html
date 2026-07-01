@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fiestas del Perú - Juego de Memoria</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #0d2b1a; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 24px 16px; }
+  h1 { font-size: 21px; font-weight: 700; color: #f9d94e; margin-bottom: 4px; text-align: center; text-shadow: 0 0 20px rgba(249,217,78,0.4); }
+  .subtitle { font-size: 13px; color: #a8d8a8; margin-bottom: 6px; }
+  .region-tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; justify-content: center; }
+  .tab { font-size: 12px; padding: 5px 14px; border: 1.5px solid #2d7a4a; background: #1a4a2a; border-radius: 20px; cursor: pointer; color: #a8d8a8; font-family: inherit; transition: all 0.2s; }
+  .tab.active { background: #f9d94e; color: #0d2b1a; border-color: #f9d94e; font-weight: 700; }
+  #stats { display: flex; gap: 24px; font-size: 14px; color: #a8d8a8; margin-bottom: 12px; }
+  #stats b { color: #f9d94e; }
+  #msg { font-size: 14px; font-weight: 600; color: #f9d94e; min-height: 20px; margin-bottom: 8px; text-align: center; }
+  #grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: 100%; max-width: 580px; }
+  .card { aspect-ratio: 3/4; cursor: pointer; perspective: 600px; }
+  .card-inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.45s ease; border-radius: 12px; }
+  .card.flipped .card-inner, .card.matched .card-inner { transform: rotateY(180deg); }
+  .card-front, .card-back { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .card-front { background: #1a4a2a; border: 2px solid #2d7a4a; }
+  .card-front-icon { font-size: 36px; }
+  .card-back { transform: rotateY(180deg); padding: 8px; text-align: center; border: 2px solid transparent; }
+  .card.matched .card-back { border-color: #f9d94e !important; box-shadow: 0 0 12px rgba(249,217,78,0.4); }
+  .card-back .emoji { font-size: 30px; margin-bottom: 4px; }
+  .card-back .fiesta { font-size: 10px; font-weight: 700; margin-bottom: 3px; letter-spacing: 0.05em; text-transform: uppercase; }
+  .card-back .region-tag { font-size: 9px; font-weight: 600; padding: 1px 6px; border-radius: 8px; margin-bottom: 3px; display: inline-block; }
+  .card-back .dato { font-size: 9px; line-height: 1.35; }
+
+  /* Costa */
+  .c-senor    .card-back { background: #2a0a00; } .c-senor .fiesta { color: #f0a060; } .c-senor .dato { color: #f8c8a0; } .c-senor .region-tag { background: #c06820; color: #fff; }
+  .c-marinera .card-back { background: #1a1000; } .c-marinera .fiesta { color: #f5c060; } .c-marinera .dato { color: #f8d898; } .c-marinera .region-tag { background: #a05010; color: #fff; }
+  .c-verano   .card-back { background: #002030; } .c-verano .fiesta { color: #60c8e8; } .c-verano .dato { color: #a0ddf0; } .c-verano .region-tag { background: #0080b0; color: #fff; }
+  /* Sierra */
+  .c-inti     .card-back { background: #3a2000; } .c-inti .fiesta { color: #f5c060; } .c-inti .dato { color: #f8d898; } .c-inti .region-tag { background: #c08000; color: #fff; }
+  .c-candelaria .card-back { background: #1a003a; } .c-candelaria .fiesta { color: #c090f5; } .c-candelaria .dato { color: #d8b8f8; } .c-candelaria .region-tag { background: #7040c0; color: #fff; }
+  .c-carnaval .card-back { background: #3a001a; } .c-carnaval .fiesta { color: #f580b0; } .c-carnaval .dato { color: #f8b0d0; } .c-carnaval .region-tag { background: #c02060; color: #fff; }
+  .c-corpus   .card-back { background: #002a10; } .c-corpus .fiesta { color: #80d890; } .c-corpus .dato { color: #b0e8b8; } .c-corpus .region-tag { background: #207040; color: #fff; }
+  .c-todos    .card-back { background: #1a1a00; } .c-todos .fiesta { color: #e0e060; } .c-todos .dato { color: #f0f0a0; } .c-todos .region-tag { background: #808000; color: #fff; }
+  /* Selva */
+  .c-orellana .card-back { background: #002a00; } .c-orellana .fiesta { color: #80e880; } .c-orellana .dato { color: #b0f0b0; } .c-orellana .region-tag { background: #208020; color: #fff; }
+  .c-turistico .card-back { background: #002010; } .c-turistico .fiesta { color: #60d8a0; } .c-turistico .dato { color: #a0f0c8; } .c-turistico .region-tag { background: #106040; color: #fff; }
+  .c-belen    .card-back { background: #001a2a; } .c-belen .fiesta { color: #60b8e0; } .c-belen .dato { color: #a0d8f0; } .c-belen .region-tag { background: #105080; color: #fff; }
+
+  #controls { margin-top: 14px; display: flex; gap: 10px; }
+  button { font-size: 13px; padding: 7px 22px; border: 1.5px solid #2d7a4a; background: #1a4a2a; border-radius: 8px; cursor: pointer; font-family: inherit; color: #f9d94e; transition: background 0.15s; font-weight: 500; }
+  button:hover { background: #2a6a3a; }
+  #win-panel { display: none; flex-direction: column; align-items: center; gap: 12px; padding: 28px; background: #1a4a2a; border: 2px solid #f9d94e; border-radius: 14px; max-width: 440px; text-align: center; margin-top: 16px; box-shadow: 0 0 30px rgba(249,217,78,0.2); }
+  #win-panel h2 { font-size: 20px; font-weight: 700; color: #f9d94e; }
+  #win-panel p { font-size: 14px; color: #a8d8a8; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<h1>🎊 Fiestas y Festividades del Perú</h1>
+<p class="subtitle">Elige una región o juega con todas</p>
+<div class="region-tabs">
+  <button class="tab active" onclick="setRegion('todas')">🇵🇪 Todas</button>
+  <button class="tab" onclick="setRegion('costa')">🌊 Costa</button>
+  <button class="tab" onclick="setRegion('sierra')">🏔️ Sierra</button>
+  <button class="tab" onclick="setRegion('selva')">🌿 Selva</button>
+</div>
+<div id="stats">
+  <span>Intentos: <b id="moves">0</b></span>
+  <span>Parejas: <b id="pairs">0</b> / <b id="total">8</b></span>
+</div>
+<div id="msg"></div>
+<div id="grid"></div>
+<div id="controls">
+  <button id="btn-reset">🔄 Reiniciar</button>
+</div>
+<div id="win-panel">
+  <div style="font-size:48px">🏆</div>
+  <h2>¡Felicitaciones!</h2>
+  <p id="win-msg"></p>
+  <button id="btn-win-reset">Jugar de nuevo</button>
+</div>
+
+<script>
+const todas = [
+  // COSTA
+  { id:'senor',     cls:'c-senor',     emoji:'🙏', nombre:'Señor de los Milagros', region:'costa', tag:'Costa – Lima',     dato:'Procesión más grande del mundo en octubre. Cristo morado, Lima.' },
+  { id:'marinera',  cls:'c-marinera',  emoji:'🌹', nombre:'Festival de la Marinera', region:'costa', tag:'Costa – Trujillo', dato:'Concurso Nacional de Marinera en Trujillo cada enero. Danza nacional.' },
+  { id:'verano',    cls:'c-verano',    emoji:'🎪', nombre:'Festival de Verano Negro', region:'costa', tag:'Costa – Chincha',  dato:'Festival afroperuano en Chincha. Celebra la música y danza negra del Perú.' },
+  // SIERRA
+  { id:'inti',      cls:'c-inti',      emoji:'☀️', nombre:'Inti Raymi',           region:'sierra', tag:'Sierra – Cusco',    dato:'Fiesta del Sol. Se celebra el 24 de junio en Cusco en honor al dios Inti.' },
+  { id:'candelaria',cls:'c-candelaria',emoji:'🕯️', nombre:'Virgen de Candelaria',  region:'sierra', tag:'Sierra – Puno',    dato:'La fiesta más grande de América del Sur. Se celebra en Puno cada febrero.' },
+  { id:'carnaval',  cls:'c-carnaval',  emoji:'🎭', nombre:'Carnaval de Cajamarca', region:'sierra', tag:'Sierra – Cajamarca',dato:'Uno de los más coloridos del Perú. Se celebra en febrero con agua y talco.' },
+  { id:'corpus',    cls:'c-corpus',    emoji:'🌺', nombre:'Corpus Christi',         region:'sierra', tag:'Sierra – Cusco',   dato:'Festividad religiosa en Cusco. Santos y vírgenes salen en procesión.' },
+  { id:'todos',     cls:'c-todos',     emoji:'🪦', nombre:'Día de los Muertos',    region:'sierra', tag:'Sierra – Andes',    dato:'El 1 y 2 de noviembre se visitan cementerios con flores, comida y música.' },
+  // SELVA
+  { id:'orellana',  cls:'c-orellana',  emoji:'🛶', nombre:'Fiesta de San Juan',    region:'selva',  tag:'Selva – Loreto',   dato:'La fiesta más importante de la Amazonía. Se celebra el 24 de junio con baños en el río.' },
+  { id:'turistico', cls:'c-turistico', emoji:'🌿', nombre:'Festival Turístico de la Selva', region:'selva', tag:'Selva – Iquitos', dato:'Celebra la biodiversidad amazónica con danzas típicas, artesanía y gastronomía selvática.' },
+  { id:'belen',     cls:'c-belen',     emoji:'🎆', nombre:'Aniversario de Iquitos', region:'selva', tag:'Selva – Iquitos',   dato:'Cada 5 de enero se celebra la fundación de Iquitos, capital de la Amazonía peruana.' },
+];
+
+let region = 'todas';
+let flipped = [], moves = 0, pairs = 0, locked = false, total = 0;
+
+function setRegion(r) {
+  region = r;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  build();
+}
+
+function getCards() {
+  if (region === 'todas') {
+    // toma 4 de sierra, 2 de costa, 2 de selva = 8 pares
+    const sierra = todas.filter(c => c.region === 'sierra');
+    const costa  = todas.filter(c => c.region === 'costa');
+    const selva  = todas.filter(c => c.region === 'selva');
+    return [...shuffle(sierra).slice(0,4), ...shuffle(costa).slice(0,2), ...shuffle(selva).slice(0,2)];
+  }
+  return todas.filter(c => c.region === region);
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for(let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function build() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  moves = 0; pairs = 0; flipped = []; locked = false;
+  document.getElementById('moves').textContent = 0;
+  document.getElementById('msg').textContent = '';
+  document.getElementById('win-panel').style.display = 'none';
+  grid.style.display = 'grid';
+  document.getElementById('controls').style.display = 'flex';
+
+  const selected = getCards();
+  total = selected.length;
+  document.getElementById('pairs').textContent = 0;
+  document.getElementById('total').textContent = total;
+
+  const deck = shuffle([...selected, ...selected].map((c, i) => ({...c, uid: i})));
+
+  // ajusta columnas según cantidad
+  grid.style.gridTemplateColumns = total <= 4 ? 'repeat(4, 1fr)' : 'repeat(4, 1fr)';
+
+  deck.forEach(c => {
+    const el = document.createElement('div');
+    el.className = 'card ' + c.cls;
+    el.dataset.id = c.id;
+    el.innerHTML = `
+      <div class="card-inner">
+        <div class="card-front"><div class="card-front-icon">🎊</div></div>
+        <div class="card-back">
+          <div class="emoji">${c.emoji}</div>
+          <div class="fiesta">${c.nombre}</div>
+          <span class="region-tag">${c.tag}</span>
+          <div class="dato">${c.dato}</div>
+        </div>
+      </div>`;
+    el.addEventListener('click', () => flip(el));
+    grid.appendChild(el);
+  });
+}
+
+function flip(el) {
+  if (locked || el.classList.contains('flipped') || el.classList.contains('matched')) return;
+  el.classList.add('flipped');
+  flipped.push(el);
+  if (flipped.length === 2) {
+    moves++;
+    document.getElementById('moves').textContent = moves;
+    locked = true;
+    setTimeout(check, 950);
+  }
+}
+
+function check() {
+  const [a, b] = flipped;
+  if (a.dataset.id === b.dataset.id) {
+    a.classList.add('matched'); b.classList.add('matched');
+    pairs++;
+    document.getElementById('pairs').textContent = pairs;
+    document.getElementById('msg').textContent = '¡Par encontrado! 🎉';
+    setTimeout(() => { document.getElementById('msg').textContent = ''; }, 1200);
+    if (pairs === total) setTimeout(win, 500);
+  } else {
+    a.classList.remove('flipped'); b.classList.remove('flipped');
+    document.getElementById('msg').textContent = '¡Sigue intentando! 🎊';
+    setTimeout(() => { document.getElementById('msg').textContent = ''; }, 950);
+  }
+  flipped = []; locked = false;
+}
+
+function win() {
+  document.getElementById('grid').style.display = 'none';
+  document.getElementById('controls').style.display = 'none';
+  const panel = document.getElementById('win-panel');
+  panel.style.display = 'flex';
+  let cal = moves <= total+4 ? '¡Memoria increíble! Terminaste en ' : moves <= total*3 ? '¡Muy bien! Terminaste en ' : 'Terminaste en ';
+  document.getElementById('win-msg').textContent = cal + moves + ' intentos. ¡Ya conoces las fiestas del Perú! 🇵🇪';
+}
+
+document.getElementById('btn-reset').onclick = build;
+document.getElementById('btn-win-reset').onclick = build;
+
+build();
+</script>
+</body>
+</html>
